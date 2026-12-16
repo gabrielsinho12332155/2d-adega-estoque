@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0e14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="2D Adega" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' rx='40' fill='%230d1321' stroke='%23eab308' stroke-width='6'/%3E%3Ctext x='100' y='56' fill='%23eab308' font-family='sans-serif' font-size='24' font-weight='900' text-anchor='middle'%3EADEGA%3C/text%3E%3Ctext x='100' y='142' fill='%23eab308' font-family='sans-serif' font-size='78' font-weight='900' text-anchor='middle'%3E2D%3C/text%3E%3C/svg%3E" />
+  <title>2D Adega · Controle de Estoque</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #131823;
+      --surface-2: #1a2130;
+      --border: #263044;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --gold: #eab308;
+      --gold-soft: rgba(234, 179, 8, 0.14);
+      --navy: #14213d;
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --blue: #3b82f6;
+      --blue-soft: rgba(59, 130, 246, 0.14);
+      --purple: #a855f7;
+      --purple-soft: rgba(168, 85, 247, 0.14);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* TELA DE LOGIN */
+    #loginScreen {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 20px; background: radial-gradient(circle at top, #172033 0%, var(--bg) 70%);
+    }
+    .login-card {
+      width: 100%; max-width: 400px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 20px; padding: 32px 26px;
+      box-shadow: 0 24px 50px rgba(0,0,0,0.6); text-align: center;
+    }
+    .login-card h1 { font-size: 1.45rem; margin-top: 12px; }
+    .login-card p { color: var(--muted); font-size: 0.88rem; margin: 6px 0 22px; }
+    .field { text-align: left; margin-bottom: 14px; }
+    .field label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    .field input, .field select {
+      width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 0.95rem; outline: none;
+    }
+    .field input:focus, .field select:focus { border-color: var(--gold); }
+    .btn {
+      width: 100%; padding: 13px 16px; border: none; border-radius: 10px;
+      font-weight: 700; font-size: 0.95rem; cursor: pointer; transition: 0.15s;
+    }
+    .btn-gold { background: var(--gold); color: #0b0e14; }
+    .btn-gold:hover { filter: brightness(1.08); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: var(--gold); }
+    .btn-danger { background: var(--red-soft); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+    .login-error { color: var(--red); font-size: 0.85rem; margin-top: 10px; display: none; }
+
+    /* APP PRINCIPAL */
+    #appScreen { display: none; max-width: 1360px; margin: 0 auto; padding-bottom: 84px; }
+
+    header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(11, 14, 20, 0.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-title h2 { font-size: 1.15rem; letter-spacing: 0.2px; }
+    .brand-title span { font-size: 0.78rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; }
+
+    .desktop-nav { display: flex; gap: 8px; }
+    .nav-btn {
+      padding: 9px 16px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-weight: 600; cursor: pointer;
+      font-size: 0.9rem; display: flex; align-items: center; gap: 6px;
+    }
+    .nav-btn.active { background: var(--gold-soft); color: var(--gold); border-color: var(--gold); }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .user-badge {
+      font-size: 0.8rem; background: var(--surface-2); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; color: var(--gold); font-weight: 600;
+    }
+    .btn-sm { padding: 7px 12px; font-size: 0.8rem; border-radius: 8px; width: auto; }
+
+    main { padding: 20px; }
+
+    /* BARRA DE BUSCA E CHIPS */
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center;
+      margin-bottom: 16px;
+    }
+    .search-box { flex: 1; min-width: 240px; max-width: 420px; }
+    .search-box input {
+      width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: 0.92rem;
+    }
+    .toolbar-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .chips {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 12px;
+      scrollbar-width: thin;
+    }
+    .chip {
+      white-space: nowrap; padding: 7px 14px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--muted); font-size: 0.83rem; font-weight: 600; cursor: pointer;
+    }
+    .chip.active { background: var(--gold); color: #0b0e14; border-color: var(--gold); }
+
+    /* CATEGORIAS E CARDS */
+    .cat-section {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 18px;
+    }
+    .cat-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .cat-header h3 { font-size: 1.02rem; color: var(--gold); }
+    .cat-count { font-size: 0.8rem; color: var(--muted); }
+
+    .prod-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .prod-card {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 13px 14px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .prod-card.zero { opacity: 0.72; }
+    .prod-card.low { border-color: var(--gold); background: linear-gradient(135deg, var(--surface-2) 70%, rgba(234, 179, 8, 0.08)); }
+    .prod-name { font-weight: 600; font-size: 0.92rem; line-height: 1.3; }
+    .prod-sub { font-size: 0.76rem; color: var(--muted); margin-top: 3px; }
+    .prod-qty { text-align: right; flex-shrink: 0; }
+    .qty-main { font-size: 1.05rem; font-weight: 800; color: var(--green); }
+    .prod-card.low .qty-main { color: var(--gold); }
+    .prod-card.zero .qty-main { color: var(--muted); }
+
+    .add-inline-toggle {
+      margin-top: 12px; background: transparent; border: 1px dashed var(--border);
+      color: var(--muted); padding: 8px 12px; border-radius: 8px; cursor: pointer;
+      font-size: 0.82rem; font-weight: 600;
+    }
+    .add-inline-toggle:hover { border-color: var(--gold); color: var(--gold); }
+    .add-inline-form {
+      display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px;
+    }
+    .add-inline-form.open { display: grid; }
+    .add-inline-form input, .add-inline-form select {
+      padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 0.85rem;
+    }
+
+    /* ABA REGISTRAR */
+    .reg-container { max-width: 780px; margin: 0 auto; }
+    .mode-tabs {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 18px;
+    }
+    .mode-btn {
+      padding: 12px 6px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-weight: 700; cursor: pointer;
+      font-size: 0.84rem; text-align: center;
+    }
+    .mode-btn.active { background: var(--gold); color: #0b0e14; border-color: var(--gold); }
+
+    .reg-panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px; display: none;
+    }
+    .reg-panel.active { display: block; }
+    .reg-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;
+    }
+    .checkbox-row {
+      display: flex; align-items: center; gap: 10px; padding: 12px;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+      margin: 10px 0; cursor: pointer;
+    }
+    .checkbox-row input { width: 18px; height: 18px; accent-color: var(--gold); }
+    .recipe-preview {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; font-size: 0.83rem; color: var(--muted); margin-bottom: 14px;
+    }
+
+    /* ABA HISTÓRICO */
+    .hist-container { max-width: 920px; margin: 0 auto; }
+    .hist-item {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 16px; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.72rem;
+      font-weight: 700; text-transform: uppercase; margin-right: 6px;
+    }
+    .b-caipirinha { background: var(--purple-soft); color: var(--purple); }
+    .b-combo { background: var(--gold-soft); color: var(--gold); }
+    .b-saida { background: var(--red-soft); color: var(--red); }
+    .b-entrada { background: var(--green-soft); color: var(--green); }
+    .hist-title { font-weight: 700; font-size: 0.95rem; margin-top: 4px; }
+    .hist-sub { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+    .hist-meta { text-align: right; font-size: 0.78rem; color: var(--muted); }
+
+    /* MODAIS */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none;
+      align-items: center; justify-content: center; padding: 16px; z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 22px; width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto;
+    }
+    .modal h3 { margin-bottom: 8px; }
+    .modal p { font-size: 0.85rem; color: var(--muted); margin-bottom: 16px; }
+    .modal-actions { display: flex; flex-direction: column; gap: 10px; }
+
+    /* TOAST */
+    .toast {
+      position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%);
+      background: #1e293b; color: #fff; border: 1px solid var(--gold);
+      padding: 11px 18px; border-radius: 999px; font-size: 0.86rem; font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5); z-index: 80; display: none;
+    }
+
+    /* NAV MOBILE INFERIOR */
+    .mobile-nav {
+      display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
+      background: var(--surface); border-top: 1px solid var(--border);
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .mobile-nav button {
+      background: transparent; border: none; color: var(--muted); padding: 12px 6px;
+      font-weight: 700; font-size: 0.82rem; cursor: pointer;
+    }
+    .mobile-nav button.active { color: var(--gold); background: var(--gold-soft); }
+
+    @media (max-width: 768px) {
+      .desktop-nav { display: none; }
+      .mobile-nav { display: grid; }
+      .mode-tabs { grid-template-columns: repeat(3, 1fr); }
+      main { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TELA DE LOGIN -->
+  <section id="loginScreen">
+    <div class="login-card">
+      <svg width="96" height="96" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <rect width="200" height="200" rx="40" fill="#0d1321" stroke="#eab308" stroke-width="4"/>
+        <defs>
+          <path id="adegaArcLogin" d="M 48,74 A 56,56 0 0,1 154,74" />
+        </defs>
+        <text fill="#eab308" font-size="21" font-weight="900" letter-spacing="3">
+          <textPath href="#adegaArcLogin" startOffset="50%" text-anchor="middle">ADEGA</textPath>
+        </text>
+        <path d="M 42,96 C 42,74 84,74 84,98 C 84,118 46,132 42,152 L 88,152" fill="none" stroke="#eab308" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M 42,96 C 42,74 84,74 84,98 C 84,118 46,132 42,152 L 88,152" fill="none" stroke="#14213d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M 96,82 L 96,152 L 128,152 C 154,152 162,134 162,117 C 162,100 154,82 128,82 Z" fill="#14213d" stroke="#eab308" stroke-width="6" stroke-linejoin="round"/>
+        <path d="M 74,118 L 114,118 L 103,108 M 114,118 L 103,128" fill="none" stroke="#eab308" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <h1>2D Adega · Estoque</h1>
+      <p>Acesso restrito à equipe autorizada</p>
+      <form id="loginForm">
+        <div class="field">
+          <label>Usuário</label>
+          <input type="text" id="loginUser" placeholder="Ex: chefe ou operador" required autocomplete="username" />
+        </div>
+        <div class="field">
+          <label>Senha</label>
+          <input type="password" id="loginPass" placeholder="••••••••" required autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn btn-gold">Entrar no Sistema</button>
+        <div id="loginError" class="login-error">Usuário ou senha incorretos.</div>
+      </form>
+    </div>
+  </section>
+
+  <!-- SISTEMA PRINCIPAL -->
+  <div id="appScreen">
+    <header>
+      <div class="brand">
+        <svg width="44" height="44" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <rect width="200" height="200" rx="38" fill="#0d1321" stroke="#eab308" stroke-width="5"/>
+          <defs>
+            <path id="adegaArcHeader" d="M 48,74 A 56,56 0 0,1 154,74" />
+          </defs>
+          <text fill="#eab308" font-size="22" font-weight="900" letter-spacing="3">
+            <textPath href="#adegaArcHeader" startOffset="50%" text-anchor="middle">ADEGA</textPath>
+          </text>
+          <path d="M 42,96 C 42,74 84,74 84,98 C 84,118 46,132 42,152 L 88,152" fill="none" stroke="#eab308" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 42,96 C 42,74 84,74 84,98 C 84,118 46,132 42,152 L 88,152" fill="none" stroke="#14213d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 96,82 L 96,152 L 128,152 C 154,152 162,134 162,117 C 162,100 154,82 128,82 Z" fill="#14213d" stroke="#eab308" stroke-width="6" stroke-linejoin="round"/>
+          <path d="M 74,118 L 114,118 L 103,108 M 114,118 L 103,128" fill="none" stroke="#eab308" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="brand-title">
+          <h2>Estoque da Adega</h2>
+          <span><i class="sync-dot"></i> <span id="storageModeLabel">Modo Local Ativo</span></span>
+        </div>
+      </div>
+
+      <nav class="desktop-nav">
+        <button class="nav-btn active" data-tab="estoque">📦 Estoque</button>
+        <button class="nav-btn" data-tab="registrar">⚡ Registrar</button>
+        <button class="nav-btn" data-tab="historico">🕒 Histórico</button>
+      </nav>
+
+      <div class="header-actions">
+        <span class="user-badge" id="currentUserBadge">Equipe</span>
+        <button class="btn btn-secondary btn-sm" id="btnShiftAction">🕒 Abrir Turno</button>
+        <button class="btn btn-secondary btn-sm" id="btnShiftReport">📑 Fechamento</button>
+        <button class="btn btn-secondary btn-sm" id="btnOpenShopping">🛒 O que comprar</button>
+        <button class="btn btn-secondary btn-sm" id="btnOpenBackup">Backup / Dados</button>
+        <button class="btn btn-danger btn-sm" id="btnLogout">Sair</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- ABA 1: ESTOQUE -->
+      <section id="tab-estoque" class="tab-view">
+        <div class="toolbar">
+          <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Buscar produto no estoque..." />
+          </div>
+          <div class="toolbar-btns">
+            <button class="btn btn-secondary btn-sm" id="btnToggleAudit">📋 Conferência rápida</button>
+            <button class="btn btn-gold btn-sm" id="btnLoadCatalog">+ Adicionar produtos do cardápio</button>
+          </div>
+        </div>
+
+        <div class="chips" id="statusChips"></div>
+        <div class="chips" id="categoryChips"></div>
+        <div id="stockContainer"></div>
+      </section>
+
+      <!-- ABA 2: REGISTRAR -->
+      <section id="tab-registrar" class="tab-view" style="display:none;">
+        <div class="reg-container">
+          <div class="toolbar" style="margin-bottom:14px;">
+            <span style="font-size:0.84rem;color:var(--muted);">Atalho rápido no balcão:</span>
+            <button class="btn btn-secondary btn-sm" id="btnRepeatLast">🔁 Repetir último lançamento</button>
+          </div>
+
+          <div class="mode-tabs">
+            <button class="mode-btn active" data-mode="caipirinha">🍹 Caipirinha</button>
+            <button class="mode-btn" data-mode="combo">🥃 Combo</button>
+            <button class="mode-btn" data-mode="dose">🥃 Dose</button>
+            <button class="mode-btn" data-mode="saida">📤 Saída</button>
+            <button class="mode-btn" data-mode="entrada">📥 Entrada</button>
+          </div>
+
+          <!-- MODO CAIPIRINHA -->
+          <div class="reg-panel active" id="mode-caipirinha">
+            <div class="reg-grid">
+              <div class="field">
+                <label>Bebida base</label>
+                <select id="caipBebida"></select>
+              </div>
+              <div class="field">
+                <label>Tipo</label>
+                <select id="caipTipo">
+                  <option value="basica">Básica</option>
+                  <option value="gourmet">Gourmet</option>
+                </select>
+              </div>
+              <div class="field" id="caipFrutaWrap">
+                <label>Fruta (Básica)</label>
+                <select id="caipFruta">
+                  <option value="Limão">Limão</option>
+                  <option value="Maracujá">Maracujá</option>
+                  <option value="Melancia">Melancia</option>
+                  <option value="Morango">Morango</option>
+                  <option value="Kiwi">Kiwi</option>
+                  <option value="Laranja">Laranja</option>
+                </select>
+              </div>
+              <div class="field" id="caipSorveteWrap" style="display:none;">
+                <label>Sabor do Sorvete (3 bolas)</label>
+                <select id="caipSorvete">
+                  <option value="Sorvete neutro">Neutro</option>
+                  <option value="Sorvete de chocolate">Chocolate</option>
+                  <option value="Sorvete de açaí">Açaí</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Medida</label>
+                <select id="caipMedida">
+                  <option value="200">Na medida (200 ml)</option>
+                  <option value="150">De boa (150 ml)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Quantidade</label>
+                <input type="number" id="caipQtd" value="1" min="1" />
+                <div style="display:flex;gap:6px;margin-top:6px;">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="bumpQty('caipQtd', 1)">+1</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="bumpQty('caipQtd', 2)">+2</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="bumpQty('caipQtd', 5)">+5</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="bumpQty('caipQtd', 10)">+10</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>Origem</label>
+                <select id="caipOrigem">
+                  <option value="iFood">iFood</option>
+                  <option value="99">99</option>
+                  <option value="Instadelivery">Instadelivery</option>
+                  <option value="Balcão">Balcão</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="caipBasicaExtras">
+              <label class="checkbox-row">
+                <input type="checkbox" id="caipAddLeiteCond" />
+                <span>Adicional: <strong>+50 ml de Leite condensado</strong> por caipirinha</span>
+              </label>
+              <label class="checkbox-row">
+                <input type="checkbox" id="caipAddLimao" />
+                <span>Adicional: <strong>+1 Limão</strong> por caipirinha</span>
+              </label>
+            </div>
+
+            <div class="field">
+              <label>Observação (opcional)</label>
+              <input type="text" id="caipObs" placeholder="Ex: sem açúcar, pedido #42..." />
+            </div>
+            <div class="recipe-preview" id="caipRecipeInfo"></div>
+            <button class="btn btn-gold" id="btnRegCaip">Registrar caipirinha</button>
+          </div>
+
+          <!-- MODO COMBO -->
+          <div class="reg-panel" id="mode-combo">
+            <div class="reg-grid">
+              <div class="field">
+                <label>Destilado (Gin ou Whisky)</label>
+                <select id="comboBebida"></select>
+              </div>
+              <div class="field">
+                <label>Quantidade de combos</label>
+                <input type="number" id="comboQtd" value="1" min="1" />
+                <div style="display:flex;gap:6px;margin-top:6px;">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="bumpQty('comboQtd', 1)">+1</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="bumpQty('comboQtd', 2)">+2</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="bumpQty('comboQtd', 5)">+5</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="bumpQty('comboQtd', 10)">+10</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>Origem</label>
+                <select id="comboOrigem">
+                  <option value="iFood">iFood</option>
+                  <option value="99">99</option>
+                  <option value="Instadelivery">Instadelivery</option>
+                  <option value="Balcão">Balcão</option>
+                </select>
+              </div>
+            </div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="comboRedBull" />
+              <span>Acrescentar <strong>4 Red Bull lata</strong> por combo (além de 1 Energético Vibe 2L)</span>
+            </label>
+            <div class="field">
+              <label>Observação (opcional)</label>
+              <input type="text" id="comboObs" placeholder="Ex: gelo saborizado extra, mesa 3..." />
+            </div>
+            <button class="btn btn-gold" id="btnRegCombo">Registrar combo</button>
+          </div>
+
+          <!-- MODO DOSE -->
+          <div class="reg-panel" id="mode-dose">
+            <div class="reg-grid">
+              <div class="field">
+                <label>Bebida (Gin, Whisky ou Cachaça/Vodka)</label>
+                <select id="doseBebida"></select>
+              </div>
+              <div class="field">
+                <label>Tamanho da dose (ml)</label>
+                <select id="doseMl">
+                  <option value="50">50 ml (dose padrão)</option>
+                  <option value="60">60 ml</option>
+                  <option value="100">100 ml (dose dupla)</option>
+                  <option value="150">150 ml</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Quantidade de doses</label>
+                <input type="number" id="doseQtd" value="1" min="1" />
+                <div style="display:flex;gap:6px;margin-top:6px;">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="bumpQty('doseQtd', 1)">+1</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="bumpQty('doseQtd', 2)">+2</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="bumpQty('doseQtd', 5)">+5</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="bumpQty('doseQtd', 10)">+10</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>Origem</label>
+                <select id="doseOrigem">
+                  <option value="Balcão">Balcão</option>
+                  <option value="iFood">iFood</option>
+                  <option value="99">99</option>
+                  <option value="Instadelivery">Instadelivery</option>
+                </select>
+              </div>
+            </div>
+            <div class="field" style="margin-top:14px;">
+              <label>Observação (opcional)</label>
+              <input type="text" id="doseObs" placeholder="Ex: puro com gelo..." />
+            </div>
+            <button class="btn btn-gold" id="btnRegDose">Registrar dose</button>
+          </div>
+
+          <!-- MODO SAÍDA -->
+          <div class="reg-panel" id="mode-saida">
+            <div class="reg-grid">
+              <div class="field">
+                <label>Produto</label>
+                <select id="saidaProduto"></select>
+              </div>
+              <div class="field">
+                <label>Quantidade em</label>
+                <select id="saidaUnidade"></select>
+              </div>
+              <div class="field">
+                <label>Quantidade</label>
+                <input type="number" id="saidaQtd" value="1" min="1" />
+                <div style="display:flex;gap:6px;margin-top:6px;">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="bumpQty('saidaQtd', 1)">+1</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="bumpQty('saidaQtd', 2)">+2</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="bumpQty('saidaQtd', 5)">+5</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="bumpQty('saidaQtd', 10)">+10</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>Origem / Motivo</label>
+                <select id="saidaOrigem">
+                  <option value="iFood">iFood</option>
+                  <option value="99">99</option>
+                  <option value="Instadelivery">Instadelivery</option>
+                  <option value="Balcão">Balcão</option>
+                  <option value="Perda / Consumo">Perda / Consumo</option>
+                </select>
+              </div>
+            </div>
+            <div class="field" style="margin-top:14px;">
+              <label>Observação (opcional)</label>
+              <input type="text" id="saidaObs" placeholder="Ex: lata amassada, cortesia..." />
+            </div>
+            <button class="btn btn-gold" id="btnRegSaida" style="margin-top:14px;">Registrar saída</button>
+          </div>
+
+          <!-- MODO ENTRADA -->
+          <div class="reg-panel" id="mode-entrada">
+            <div class="reg-grid">
+              <div class="field">
+                <label>Produto</label>
+                <select id="entradaProduto"></select>
+              </div>
+              <div class="field">
+                <label>Quantidade em</label>
+                <select id="entradaUnidade"></select>
+              </div>
+              <div class="field">
+                <label>Quantidade</label>
+                <input type="number" id="entradaQtd" value="1" min="1" />
+                <div style="display:flex;gap:6px;margin-top:6px;">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="bumpQty('entradaQtd', 1)">+1</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="bumpQty('entradaQtd', 2)">+2</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="bumpQty('entradaQtd', 5)">+5</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="bumpQty('entradaQtd', 10)">+10</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>Motivo</label>
+                <select id="entradaOrigem">
+                  <option value="Reposição">Reposição</option>
+                  <option value="Ajuste de inventário">Ajuste de inventário</option>
+                </select>
+              </div>
+            </div>
+            <div class="field" style="margin-top:14px;">
+              <label>Observação (opcional)</label>
+              <input type="text" id="entradaObs" placeholder="Ex: entrega distribuidora sexta-feira..." />
+            </div>
+            <button class="btn btn-gold" id="btnRegEntrada" style="margin-top:14px;">Registrar entrada</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 3: HISTÓRICO -->
+      <section id="tab-historico" class="tab-view" style="display:none;">
+        <div class="hist-container">
+          <div class="cat-section" id="shiftSummaryCard"></div>
+          <div class="cat-section" id="salesChartCard"></div>
+
+          <div class="toolbar">
+            <div class="chips" id="histChips" style="margin-bottom:0;"></div>
+            <button class="btn btn-secondary btn-sm" id="btnUndoLast">↩ Desfazer último lançamento</button>
+          </div>
+          <div id="histList"></div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="mobile-nav">
+      <button class="active" data-tab="estoque">📦 Estoque</button>
+      <button data-tab="registrar">⚡ Registrar</button>
+      <button data-tab="historico">🕒 Histórico</button>
+    </nav>
+  </div>
+
+  <!-- MODAL FECHAMENTO DE TURNO -->
+  <div class="modal-backdrop" id="shiftModal">
+    <div class="modal">
+      <h3>📑 Fechamento do Turno (2D Adega)</h3>
+      <p id="shiftPeriodLabel">Comparativo do estoque desde a abertura do turno.</p>
+      <pre id="shiftReportText" style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:0.8rem;color:var(--text);white-space:pre-wrap;max-height:300px;overflow-y:auto;margin-bottom:14px;"></pre>
+      <div class="modal-actions">
+        <button class="btn btn-gold" id="btnCopyShift">📋 Copiar Fechamento para WhatsApp</button>
+        <button class="btn btn-secondary" id="btnResetShiftNow">🔄 Iniciar novo turno agora</button>
+        <button class="btn btn-danger" id="btnCloseShift">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL BACKUP -->
+  <div class="modal-backdrop" id="backupModal">
+    <div class="modal">
+      <h3>Backup e Compartilhamento</h3>
+      <p>Exporte o arquivo JSON para enviar ao seu chefe/colegas ou restaure um arquivo recebido.</p>
+      <div class="modal-actions">
+        <button class="btn btn-gold" id="btnExportJson">⬇ Baixar arquivo de backup (.json)</button>
+        <label class="btn btn-secondary" style="text-align:center;">
+          ⬆ Importar arquivo (.json)
+          <input type="file" id="importJsonInput" accept=".json" style="display:none;" />
+        </label>
+        <button class="btn btn-danger" id="btnCloseModal">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL LISTA DE COMPRAS -->
+  <div class="modal-backdrop" id="shoppingModal">
+    <div class="modal">
+      <h3>🛒 Lista de Reposição (2D Adega)</h3>
+      <p>Itens zerados ou abaixo do estoque mínimo configurado.</p>
+      <pre id="shoppingListText" style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:0.82rem;color:var(--text);white-space:pre-wrap;max-height:260px;overflow-y:auto;margin-bottom:14px;"></pre>
+      <div class="modal-actions">
+        <button class="btn btn-gold" id="btnCopyShopping">📋 Copiar lista para WhatsApp</button>
+        <button class="btn btn-danger" id="btnCloseShopping">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDITAR PRODUTO -->
+  <div class="modal-backdrop" id="editProdModal">
+    <div class="modal">
+      <h3>Editar Produto</h3>
+      <p>Ajuste nome, volume/fardo ou estoque mínimo de alerta.</p>
+      <input type="hidden" id="editProdId" />
+      <div class="field">
+        <label>Nome do produto</label>
+        <input type="text" id="editProdName" />
+      </div>
+      <div class="field" id="editPackWrap">
+        <label id="editPackLabel">Tamanho (latas por fardo ou ml por garrafa)</label>
+        <input type="number" id="editProdSize" min="1" />
+      </div>
+      <div class="field">
+        <label>Estoque mínimo para alerta (na unidade base: un, latas ou ml)</label>
+        <input type="number" id="editProdMin" min="0" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-gold" id="btnSaveProdEdit">Salvar alterações</button>
+        <button class="btn btn-danger" id="btnDeleteProd">Excluir produto</button>
+        <button class="btn btn-secondary" id="btnCloseEditProd">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const AUTHORIZED_USERS = [
+      { user: "chefe", pass: "adega2d@2026", role: "Administrador" },
+      { user: "operador", pass: "balcao2d", role: "Operador" },
+      { user: "equipe", pass: "2dadega", role: "Colaborador" }
+    ];
+
+    const CATEGORIES = [
+      "Refrigerante/Energético", "Cerveja lata", "Long necks", "Gin", "Whisky",
+      "Salgadinhos", "Doces", "Caipirinha (bebidas)", "Caipirinha (ingredientes)",
+      "Sorvete", "Água", "Carvão/Gelo", "Gelos", "Tabacaria", "Vinho e derivados"
+    ];
+
+    const INITIAL_CATALOG = [
+      { name: "Coca-Cola 350 ml", cat: "Refrigerante/Energético", type: "unit", unit: "un", minQty: 12 },
+      { name: "Energético Melancia 2L", cat: "Refrigerante/Energético", type: "unit", unit: "un", minQty: 4 },
+      { name: "Energético Morango c/ Pêssego 2L", cat: "Refrigerante/Energético", type: "unit", unit: "un", minQty: 4 },
+      { name: "Energético Tropical 2L", cat: "Refrigerante/Energético", type: "unit", unit: "un", minQty: 4 },
+      { name: "Energético Vibe 2L", cat: "Refrigerante/Energético", type: "unit", unit: "un", minQty: 6 },
+      { name: "Fanta Laranja 2L", cat: "Refrigerante/Energético", type: "unit", unit: "un", minQty: 4 },
+      { name: "Fanta Uva 2L", cat: "Refrigerante/Energético", type: "unit", unit: "un", minQty: 4 },
+      { name: "Guaraná Antarctica 2L", cat: "Refrigerante/Energético", type: "unit", unit: "un", minQty: 4 },
+      { name: "Mango Loko Tradicional", cat: "Refrigerante/Energético", type: "unit", unit: "un", minQty: 6 },
+      { name: "Mango Loko 0 Açúcar", cat: "Refrigerante/Energético", type: "unit", unit: "un", minQty: 6 },
+      { name: "Monster Cereja", cat: "Refrigerante/Energético", type: "unit", unit: "un", minQty: 6 },
+      { name: "Monster Coco", cat: "Refrigerante/Energético", type: "unit", unit: "un", minQty: 6 },
+      { name: "Monster Melancia", cat: "Refrigerante/Energético", type: "unit", unit: "un", minQty: 6 },
+      { name: "Monster Morango", cat: "Refrigerante/Energético", type: "unit", unit: "un", minQty: 6 },
+      { name: "Monster Pêssego", cat: "Refrigerante/Energético", type: "unit", unit: "un", minQty: 6 },
+      { name: "Monster Rio Punch", cat: "Refrigerante/Energético", type: "unit", unit: "un", minQty: 6 },
+      { name: "Monster Tradicional", cat: "Refrigerante/Energético", type: "unit", unit: "un", minQty: 6 },
+      { name: "Monster Tradicional 0 Açúcar", cat: "Refrigerante/Energético", type: "unit", unit: "un", minQty: 6 },
+      { name: "Monster Violet", cat: "Refrigerante/Energético", type: "unit", unit: "un", minQty: 6 },
+      { name: "Red Bull lata", cat: "Refrigerante/Energético", type: "unit", unit: "un", minQty: 12 },
+
+      { name: "Amstel 269", cat: "Cerveja lata", type: "fardo", packSize: 12, minQty: 36 },
+      { name: "Budweiser 269", cat: "Cerveja lata", type: "fardo", packSize: 12, minQty: 36 },
+      { name: "Heineken 269", cat: "Cerveja lata", type: "fardo", packSize: 12, minQty: 36 },
+      { name: "Ice Smirnoff 269", cat: "Cerveja lata", type: "fardo", packSize: 12, minQty: 24 },
+      { name: "Império 350", cat: "Cerveja lata", type: "fardo", packSize: 12, minQty: 24 },
+      { name: "Itaipava 350", cat: "Cerveja lata", type: "fardo", packSize: 12, minQty: 24 },
+      { name: "Original 269", cat: "Cerveja lata", type: "fardo", packSize: 12, minQty: 36 },
+      { name: "Petra 269", cat: "Cerveja lata", type: "fardo", packSize: 12, minQty: 24 },
+      { name: "Petra 350", cat: "Cerveja lata", type: "fardo", packSize: 12, minQty: 24 },
+      { name: "Skol 269", cat: "Cerveja lata", type: "fardo", packSize: 12, minQty: 36 },
+
+      { name: "Corona 330", cat: "Long necks", type: "unit", unit: "un", minQty: 12 },
+      { name: "Heineken 0 álcool 330", cat: "Long necks", type: "unit", unit: "un", minQty: 6 },
+      { name: "Heineken 330", cat: "Long necks", type: "unit", unit: "un", minQty: 12 },
+      { name: "Skol Beats Red Mix 330", cat: "Long necks", type: "unit", unit: "un", minQty: 12 },
+      { name: "Skol Beats Sense 330", cat: "Long necks", type: "unit", unit: "un", minQty: 12 },
+
+      { name: "Beefeater", cat: "Gin", type: "bottle", bottleMl: 1000, minQty: 2000 },
+      { name: "Gordon's", cat: "Gin", type: "bottle", bottleMl: 1000, minQty: 2000 },
+      { name: "Invictus", cat: "Gin", type: "bottle", bottleMl: 1000, minQty: 2000 },
+      { name: "Rock's", cat: "Gin", type: "bottle", bottleMl: 1000, minQty: 2000 },
+      { name: "Tanqueray Bossa Nova", cat: "Gin", type: "bottle", bottleMl: 1000, minQty: 2000 },
+      { name: "Tanqueray Tradicional", cat: "Gin", type: "bottle", bottleMl: 1000, minQty: 2000 },
+
+      { name: "Jack Daniel's Apple", cat: "Whisky", type: "bottle", bottleMl: 1000, minQty: 2000 },
+      { name: "Jack Daniel's Fire", cat: "Whisky", type: "bottle", bottleMl: 1000, minQty: 2000 },
+      { name: "Jack Daniel's Honey", cat: "Whisky", type: "bottle", bottleMl: 1000, minQty: 2000 },
+      { name: "Jack Daniel's Old nº 7", cat: "Whisky", type: "bottle", bottleMl: 1000, minQty: 2000 },
+      { name: "Cavalo Branco", cat: "Whisky", type: "bottle", bottleMl: 1000, minQty: 2000 },
+      { name: "Chanceler", cat: "Whisky", type: "bottle", bottleMl: 1000, minQty: 2000 },
+      { name: "Red Label", cat: "Whisky", type: "bottle", bottleMl: 1000, minQty: 2000 },
+
+      { name: "Pringles Cheddar e Bacon", cat: "Salgadinhos", type: "unit", unit: "un", minQty: 4 },
+      { name: "Pringles Churrasco", cat: "Salgadinhos", type: "unit", unit: "un", minQty: 4 },
+      { name: "Pringles Original", cat: "Salgadinhos", type: "unit", unit: "un", minQty: 4 },
+      { name: "Pururuca sabor limão", cat: "Salgadinhos", type: "unit", unit: "un", minQty: 4 },
+
+      ...[
+        "Barra Diamante Negro", "Barra Lacta Branco", "Barra Lacta Oreo", "Baton Duo",
+        "Bis Xtra Branco", "Bis Xtra Oreo", "Bis Xtra Tradicional", "Charge", "Chokito",
+        "Fini Tubes", "Fini Tubes Morango Azedinho", "Fondant de Leite", "Halls Preto",
+        "M&M 35 g", "Mentos", "Mentos Morango", "Paçoca c/ Chocolate", "Prestígio",
+        "Snickers", "Snickers Branco", "Stikadinho Morango", "Tic Tac Menta Fresh",
+        "Tortuguita", "Tortuguita Branco", "Trento Branco c/ Cookies",
+        "Trento Massimo Chocolate", "Trento Massimo Dark", "Trento Massimo Duo",
+        "Trento Nuts", "Trident Hortelã", "Trident Melancia", "Trident Menta",
+        "Trident Morango", "Trident Tutti Frutti", "Twix"
+      ].map(name => ({ name, cat: "Doces", type: "unit", unit: "un", minQty: 5 })),
+
+      { name: "Cachaça 51", cat: "Caipirinha (bebidas)", type: "bottle", bottleMl: 965, minQty: 1500 },
+      { name: "Cachaça Velho Barreiro", cat: "Caipirinha (bebidas)", type: "bottle", bottleMl: 910, minQty: 1500 },
+      { name: "Saquê", cat: "Caipirinha (bebidas)", type: "bottle", bottleMl: 740, minQty: 1000 },
+      { name: "Vodka Askov 500 ml", cat: "Caipirinha (bebidas)", type: "bottle", bottleMl: 500, minQty: 2000 },
+      { name: "Vodka Smirnoff 1 L", cat: "Caipirinha (bebidas)", type: "bottle", bottleMl: 1000, minQty: 2000 },
+
+      { name: "Açúcar", cat: "Caipirinha (ingredientes)", type: "unit", unit: "colheres", minQty: 20 },
+      { name: "Kiwi", cat: "Caipirinha (ingredientes)", type: "unit", unit: "un", minQty: 6 },
+      { name: "Laranja (suco espremido)", cat: "Caipirinha (ingredientes)", type: "unit", unit: "ml", minQty: 600 },
+      { name: "Leite", cat: "Caipirinha (ingredientes)", type: "unit", unit: "ml", minQty: 500 },
+      { name: "Leite condensado", cat: "Caipirinha (ingredientes)", type: "unit", unit: "ml", minQty: 400 },
+      { name: "Limão (suco)", cat: "Caipirinha (ingredientes)", type: "unit", unit: "ml", minQty: 600 },
+      { name: "Limão", cat: "Caipirinha (ingredientes)", type: "unit", unit: "un", minQty: 10 },
+      { name: "Maracujá (base pronta)", cat: "Caipirinha (ingredientes)", type: "unit", unit: "ml", minQty: 600 },
+
+      { name: "Sorvete de açaí", cat: "Sorvete", type: "unit", unit: "bolas", minQty: 6 },
+      { name: "Sorvete de chocolate", cat: "Sorvete", type: "unit", unit: "bolas", minQty: 6 },
+      { name: "Sorvete neutro", cat: "Sorvete", type: "unit", unit: "bolas", minQty: 6 },
+
+      { name: "Água", cat: "Água", type: "unit", unit: "un", minQty: 12 },
+      { name: "Água com gás", cat: "Água", type: "unit", unit: "un", minQty: 6 },
+
+      { name: "Carvão 2,5 kg", cat: "Carvão/Gelo", type: "unit", unit: "un", minQty: 5 },
+      { name: "Carvão 5 kg", cat: "Carvão/Gelo", type: "unit", unit: "un", minQty: 5 },
+      { name: "Gelo 2 kg", cat: "Carvão/Gelo", type: "unit", unit: "un", minQty: 10 },
+
+      { name: "Gelo Coco", cat: "Gelos", type: "unit", unit: "un", minQty: 10 },
+      { name: "Gelo Maçã Verde", cat: "Gelos", type: "unit", unit: "un", minQty: 10 },
+      { name: "Gelo Maracujá", cat: "Gelos", type: "unit", unit: "un", minQty: 10 },
+      { name: "Gelo Melancia", cat: "Gelos", type: "unit", unit: "un", minQty: 10 },
+
+      ...[
+        "Carvão Fumax", "Fumax unidade", "Power", "Rainbow", "Rainbow unidade", "Abu un.",
+        "Onixx Blue uva", "Onixx Chery orange", "Onixx Melancia", "Onixx Mint", "Onixx Red drops",
+        "Ziggy Banana tropical", "Ziggy Berry", "Ziggy Burley mint", "Ziggy Chocomenta",
+        "Ziggy Coffee cream", "Ziggy Duas goiabas", "Ziggy Duas maçãs verdes", "Ziggy Frutti",
+        "Ziggy Maracujá", "Ziggy Melancia", "Ziggy Morango e laranja", "Ziggy Sorvete de limão",
+        "Ziggy Sorvete de pistache", "Ziggy Uva", "Ziggy Yogurt",
+        "Zomo Menthol", "Zomo Strong Lemon", "Zomo Strong Mint", "Zomo Swiss Alps",
+        "Kit de mangueira", "Papel alumínio (pacote com 50)", "Papel alumínio (unidade)",
+        "Pegador", "Rosh avulso", "Vaso", "Abafador", "Adalya Love 66"
+      ].map(name => ({ name, cat: "Tabacaria", type: "unit", unit: "un", minQty: 3 })),
+
+      { name: "Vinho do Nono", cat: "Vinho e derivados", type: "unit", unit: "un", minQty: 4 },
+      { name: "Cantinho do Vale", cat: "Vinho e derivados", type: "unit", unit: "un", minQty: 4 },
+      { name: "Draft chopp de vinho", cat: "Vinho e derivados", type: "unit", unit: "un", minQty: 6 }
+    ];
+
+    const STORAGE_KEY = "adega2d_estoque_v4";
+    const AUTH_KEY = "adega2d_session_v1";
+
+    let state = {
+      products: [],
+      history: [],
+      selectedCategory: "Todas",
+      selectedStatus: "Todos",
+      selectedHistFilter: "Todos",
+      shift: null
+    };
+
+    let auditMode = false;
+
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY)
+        || localStorage.getItem("adega2d_estoque_v3")
+        || localStorage.getItem("adega2d_estoque_v2")
+        || localStorage.getItem("adega2d_estoque_v1");
+      if (saved) {
+        state = Object.assign(state, JSON.parse(saved));
+        state.products.forEach(p => { if (typeof p.minQty !== "number") p.minQty = 0; });
+      } else {
+        seedCatalog(false);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function seedCatalog(notify = true) {
+      const existingNames = new Set(state.products.map(p => p.name.toLowerCase()));
+      let added = 0;
+      INITIAL_CATALOG.forEach((item, idx) => {
+        if (!existingNames.has(item.name.toLowerCase())) {
+          state.products.push({
+            id: "prod_" + Date.now() + "_" + idx,
+            name: item.name,
+            cat: item.cat,
+            type: item.type,
+            unit: item.unit || (item.type === "fardo" ? "latas" : "ml"),
+            packSize: item.packSize || 12,
+            bottleMl: item.bottleMl || 1000,
+            minQty: item.minQty || 0,
+            qty: 0
+          });
+          added++;
+        }
+      });
+      saveState();
+      renderAll();
+      if (notify) showToast(added > 0 ? `${added} produtos adicionados com estoque zero!` : "Todos os produtos do cardápio já estão cadastrados.");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 3200);
+    }
+
+    function formatDateTime() {
+      const d = new Date();
+      const dd = String(d.getDate()).padStart(2, "0");
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const hh = String(d.getHours()).padStart(2, "0");
+      const min = String(d.getMinutes()).padStart(2, "0");
+      return `${dd}/${mm} ${hh}:${min}`;
+    }
+
+    function formatStockDisplay(p) {
+      if (p.type === "fardo") {
+        const fardosInt = Math.floor(p.qty / p.packSize);
+        const restoLatas = p.qty % p.packSize;
+        const mainText = restoLatas > 0 && fardosInt > 0
+          ? `${fardosInt} fardo${fardosInt === 1 ? "" : "s"} e ${restoLatas} lata${restoLatas === 1 ? "" : "s"}`
+          : `${fardosInt} fardo${fardosInt === 1 ? "" : "s"}`;
+        return { main: mainText, sub: `${p.qty} latas (${p.packSize} un/fardo)` };
+      }
+      if (p.type === "bottle") {
+        const garrafas = p.qty / p.bottleMl;
+        const gStr = Number.isInteger(garrafas) ? garrafas : garrafas.toFixed(2);
+        return { main: `${gStr} garrafa${garrafas === 1 ? "" : "s"}`, sub: `${p.qty.toLocaleString("pt-BR")} ml (${p.bottleMl} ml/garrafa)` };
+      }
+      return { main: `${p.qty.toLocaleString("pt-BR")} ${p.unit}`, sub: p.cat };
+    }
+
+    function isLowStock(p) {
+      return p.qty > 0 && p.minQty > 0 && p.qty <= p.minQty;
+    }
+
+    window.bumpQty = function(inputId, delta) {
+      const el = document.getElementById(inputId);
+      el.value = Math.max(1, (Number(el.value) || 0) + delta);
+    };
+
+    function checkAuth() {
+      const session = sessionStorage.getItem(AUTH_KEY);
+      if (session) {
+        const parsed = JSON.parse(session);
+        document.getElementById("loginScreen").style.display = "none";
+        document.getElementById("appScreen").style.display = "block";
+        document.getElementById("currentUserBadge").textContent = `${parsed.user} (${parsed.role})`;
+      } else {
+        document.getElementById("loginScreen").style.display = "flex";
+        document.getElementById("appScreen").style.display = "none";
+      }
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const u = document.getElementById("loginUser").value.trim().toLowerCase();
+      const p = document.getElementById("loginPass").value;
+      const found = AUTHORIZED_USERS.find(acc => acc.user.toLowerCase() === u && acc.pass === p);
+      if (found) {
+        sessionStorage.setItem(AUTH_KEY, JSON.stringify({ user: found.user, role: found.role }));
+        document.getElementById("loginError").style.display = "none";
+        checkAuth();
+      } else {
+        document.getElementById("loginError").style.display = "block";
+      }
+    });
+
+    document.getElementById("btnLogout").addEventListener("click", () => {
+      sessionStorage.removeItem(AUTH_KEY);
+      checkAuth();
+    });
+
+    function openNewShift() {
+      const startQty = {};
+      state.products.forEach(p => { startQty[p.id] = p.qty; });
+      state.shift = { openedAt: formatDateTime(), startQty };
+      saveState();
+      updateShiftButtonLabel();
+      showToast(`Turno aberto em ${state.shift.openedAt}! Foto inicial salva.`);
+    }
+
+    function updateShiftButtonLabel() {
+      const btn = document.getElementById("btnShiftAction");
+      btn.textContent = state.shift ? `🕒 Turno (${state.shift.openedAt})` : "🕒 Abrir Turno";
+    }
+
+    document.getElementById("btnShiftAction").addEventListener("click", () => {
+      if (!state.shift) openNewShift();
+      else document.getElementById("btnShiftReport").click();
+    });
+
+    document.getElementById("btnResetShiftNow").addEventListener("click", () => {
+      openNewShift();
+      document.getElementById("shiftModal").classList.remove("open");
+    });
+
+    document.getElementById("btnShiftReport").addEventListener("click", () => {
+      const nowStr = formatDateTime();
+      const lines = [`*FECHAMENTO DE TURNO - 2D ADEGA*`];
+
+      if (!state.shift) {
+        lines.push(`Sem turno aberto registrado. Clique em "Abrir Turno" no início do expediente.`, "");
+        document.getElementById("shiftPeriodLabel").textContent = "Nenhum turno aberto no momento.";
+      } else {
+        lines.push(`Abertura: ${state.shift.openedAt}  |  Fechamento: ${nowStr}`, "");
+        document.getElementById("shiftPeriodLabel").textContent = `Aberto em ${state.shift.openedAt} · Fechamento em ${nowStr}`;
+
+        let movedCount = 0;
+        CATEGORIES.forEach(cat => {
+          const catLines = [];
+          state.products.filter(p => p.cat === cat).forEach(p => {
+            const inicio = state.shift.startQty[p.id] ?? p.qty;
+            const fim = p.qty;
+            const diff = fim - inicio;
+            if (diff !== 0) {
+              movedCount++;
+              const iniDisp = formatStockDisplay({ ...p, qty: inicio }).main;
+              const fimDisp = formatStockDisplay({ ...p, qty: fim }).main;
+              const saiu = diff < 0 ? `Saiu: ${Math.abs(diff)} ${p.unit || "un"}` : `Entrou: +${diff} ${p.unit || "un"}`;
+              catLines.push(`- ${p.name}: Início ${iniDisp} → Final ${fimDisp} (${saiu})`);
+            }
+          });
+          if (catLines.length > 0) lines.push(`*${cat}:*`, ...catLines, "");
+        });
+
+        if (movedCount === 0) lines.push("Nenhuma alteração de estoque desde a abertura do turno.");
+      }
+
+      document.getElementById("shiftReportText").textContent = lines.join("\n");
+      document.getElementById("shiftModal").classList.add("open");
+    });
+
+    document.getElementById("btnCloseShift").addEventListener("click", () => {
+      document.getElementById("shiftModal").classList.remove("open");
+    });
+
+    document.getElementById("btnCopyShift").addEventListener("click", () => {
+      const txt = document.getElementById("shiftReportText").textContent;
+      navigator.clipboard.writeText(txt).then(() => showToast("Fechamento copiado para WhatsApp!"));
+    });
+
+    document.querySelectorAll("[data-tab]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+        document.querySelectorAll(".tab-view").forEach(v => v.style.display = v.id === `tab-${tab}` ? "block" : "none");
+      });
+    });
+
+    function renderStatusChips() {
+      const container = document.getElementById("statusChips");
+      const comEstoque = state.products.filter(p => p.qty > 0).length;
+      const acabando = state.products.filter(p => isLowStock(p)).length;
+      const zerados = state.products.filter(p => p.qty <= 0).length;
+
+      const options = [
+        { key: "Todos", label: `Todos (${state.products.length})` },
+        { key: "ComEstoque", label: `Com estoque (${comEstoque})` },
+        { key: "Acabando", label: `⚠️ Acabando (${acabando})` },
+        { key: "Zerados", label: `Zerados (${zerados})` }
+      ];
+
+      container.innerHTML = options.map(opt => `
+        <button class="chip ${state.selectedStatus === opt.key ? "active" : ""}" data-status="${opt.key}">${opt.label}</button>
+      `).join("");
+
+      container.querySelectorAll(".chip").forEach(c => {
+        c.addEventListener("click", () => {
+          state.selectedStatus = c.dataset.status;
+          renderStatusChips();
+          renderStock();
+        });
+      });
+    }
+
+    function renderCategoryChips() {
+      const container = document.getElementById("categoryChips");
+      const all = ["Todas", ...CATEGORIES];
+      container.innerHTML = all.map(cat => `
+        <button class="chip ${state.selectedCategory === cat ? "active" : ""}" data-cat="${cat}">${cat}</button>
+      `).join("");
+      container.querySelectorAll(".chip").forEach(c => {
+        c.addEventListener("click", () => {
+          state.selectedCategory = c.dataset.cat;
+          renderCategoryChips();
+          renderStock();
+        });
+      });
+    }
+
+    function renderStock() {
+      const container = document.getElementById("stockContainer");
+      const term = document.getElementById("searchInput").value.trim().toLowerCase();
+      const catsToShow = state.selectedCategory === "Todas" ? CATEGORIES : [state.selectedCategory];
+
+      container.innerHTML = catsToShow.map(cat => {
+        const prods = state.products.filter(p => {
+          if (p.cat !== cat) return false;
+          if (term && !p.name.toLowerCase().includes(term)) return false;
+          if (state.selectedStatus === "ComEstoque" && p.qty <= 0) return false;
+          if (state.selectedStatus === "Acabando" && !isLowStock(p)) return false;
+          if (state.selectedStatus === "Zerados" && p.qty > 0) return false;
+          return true;
+        });
+        if ((term || state.selectedStatus !== "Todos") && prods.length === 0) return "";
+        const catId = cat.replace(/[^a-zA-Z0-9]/g, "_");
+        return `
+          <div class="cat-section">
+            <div class="cat-header">
+              <h3>${cat}</h3>
+              <span class="cat-count">${prods.length} itens</span>
+            </div>
+            <div class="prod-grid">
+              ${prods.map(p => {
+                const disp = formatStockDisplay(p);
+                const low = isLowStock(p);
+                const statusClass = p.qty <= 0 ? "zero" : (low ? "low" : "");
+                const baseUnitName = p.type === "fardo" ? "latas" : (p.type === "bottle" ? "ml" : p.unit);
+                return `
+                  <div class="prod-card ${statusClass}">
+                    <div>
+                      <div class="prod-name">${p.name} ${low ? "⚠️" : ""}</div>
+                      <div class="prod-sub">${disp.sub}</div>
+                      ${auditMode ? `
+                        <div style="display:flex;gap:6px;margin-top:8px;align-items:center;">
+                          <input type="number" id="audit_${p.id}" value="${p.qty}" min="0" style="width:84px;padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:0.82rem;" />
+                          <button class="btn btn-gold btn-sm" onclick="applyAudit('${p.id}')">Ajustar (${baseUnitName})</button>
+                        </div>
+                      ` : ""}
+                    </div>
+                    <div class="prod-qty">
+                      <div class="qty-main">${disp.main}</div>
+                      <button type="button" onclick="openEditProduct('${p.id}')" style="margin-top:4px;background:transparent;border:none;color:var(--muted);font-size:0.74rem;cursor:pointer;text-decoration:underline;">Editar</button>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+            <button class="add-inline-toggle" onclick="toggleInlineForm('${catId}')">+ Cadastrar produto em ${cat}</button>
+            <div class="add-inline-form" id="form_${catId}">
+              <input type="text" id="newName_${catId}" placeholder="Nome do produto" />
+              <select id="newType_${catId}">
+                <option value="unit:un">Unidade (un)</option>
+                <option value="fardo:12">Fardo (12 latas)</option>
+                <option value="bottle:1000">Garrafa 1.000 ml</option>
+                <option value="bottle:750">Garrafa 750 ml</option>
+                <option value="bottle:500">Garrafa 500 ml</option>
+                <option value="unit:ml">Mililitros (ml)</option>
+              </select>
+              <button class="btn btn-gold btn-sm" onclick="addNewProduct('${cat}', '${catId}')">Salvar</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("btnToggleAudit").addEventListener("click", () => {
+      auditMode = !auditMode;
+      document.getElementById("btnToggleAudit").classList.toggle("active", auditMode);
+      renderStock();
+      showToast(auditMode ? "Modo Conferência ativado." : "Modo Conferência encerrado.");
+    });
+
+    window.applyAudit = function(prodId) {
+      const p = state.products.find(x => x.id === prodId);
+      const val = Math.max(0, Number(document.getElementById(`audit_${prodId}`).value) || 0);
+      if (!p || val === p.qty) return showToast("Nenhuma alteração no saldo.");
+      const delta = val - p.qty;
+      p.qty = val;
+      const disp = formatStockDisplay(p);
+      pushHistory({
+        category: delta > 0 ? "Entradas" : "Saídas",
+        saleType: delta > 0 ? "Entrada" : p.cat,
+        badgeClass: delta > 0 ? "b-entrada" : "b-saida",
+        title: `${p.name} · Conferência (${delta > 0 ? "+" : ""}${delta})`,
+        detail: `Saldo ajustado: ${disp.main} (${disp.sub})`,
+        origin: "Conferência de balcão",
+        deltas: [{ id: p.id, delta }]
+      });
+      saveState();
+      renderAll();
+      showToast(`Saldo de ${p.name} atualizado!`);
+    };
+
+    window.toggleInlineForm = function(catId) {
+      document.getElementById(`form_${catId}`).classList.toggle("open");
+    };
+
+    window.addNewProduct = function(cat, catId) {
+      const name = document.getElementById(`newName_${catId}`).value.trim();
+      const spec = document.getElementById(`newType_${catId}`).value.split(":");
+      if (!name) return showToast("Digite o nome do produto.");
+      const newProd = {
+        id: "prod_" + Date.now(),
+        name,
+        cat,
+        type: spec[0],
+        unit: spec[0] === "unit" ? spec[1] : (spec[0] === "fardo" ? "latas" : "ml"),
+        packSize: spec[0] === "fardo" ? Number(spec[1]) : 12,
+        bottleMl: spec[0] === "bottle" ? Number(spec[1]) : 1000,
+        minQty: 0,
+        qty: 0
+      };
+      state.products.push(newProd);
+      saveState();
+      renderAll();
+      showToast(`Produto "${name}" cadastrado!`);
+    };
+
+    window.openEditProduct = function(prodId) {
+      const p = state.products.find(x => x.id === prodId);
+      if (!p) return;
+      document.getElementById("editProdId").value = p.id;
+      document.getElementById("editProdName").value = p.name;
+      document.getElementById("editProdMin").value = p.minQty || 0;
+      const packWrap = document.getElementById("editPackWrap");
+      if (p.type === "fardo") {
+        packWrap.style.display = "block";
+        document.getElementById("editPackLabel").textContent = "Latas por fardo";
+        document.getElementById("editProdSize").value = p.packSize;
+      } else if (p.type === "bottle") {
+        packWrap.style.display = "block";
+        document.getElementById("editPackLabel").textContent = "Volume da garrafa (ml)";
+        document.getElementById("editProdSize").value = p.bottleMl;
+      } else {
+        packWrap.style.display = "none";
+      }
+      document.getElementById("editProdModal").classList.add("open");
+    };
+
+    document.getElementById("btnCloseEditProd").addEventListener("click", () => {
+      document.getElementById("editProdModal").classList.remove("open");
+    });
+
+    document.getElementById("btnSaveProdEdit").addEventListener("click", () => {
+      const id = document.getElementById("editProdId").value;
+      const p = state.products.find(x => x.id === id);
+      if (!p) return;
+      const newName = document.getElementById("editProdName").value.trim();
+      if (newName) p.name = newName;
+      p.minQty = Math.max(0, Number(document.getElementById("editProdMin").value) || 0);
+      const sizeVal = Math.max(1, Number(document.getElementById("editProdSize").value) || 1);
+      if (p.type === "fardo") p.packSize = sizeVal;
+      if (p.type === "bottle") p.bottleMl = sizeVal;
+      saveState();
+      renderAll();
+      document.getElementById("editProdModal").classList.remove("open");
+      showToast("Produto atualizado!");
+    });
+
+    document.getElementById("btnDeleteProd").addEventListener("click", () => {
+      const id = document.getElementById("editProdId").value;
+      state.products = state.products.filter(x => x.id !== id);
+      saveState();
+      renderAll();
+      document.getElementById("editProdModal").classList.remove("open");
+      showToast("Produto removido do estoque.");
+    });
+
+    document.getElementById("searchInput").addEventListener("input", renderStock);
+    document.getElementById("btnLoadCatalog").addEventListener("click", () => seedCatalog(true));
+
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.mode;
+        document.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+        document.querySelectorAll(".reg-panel").forEach(p => p.classList.toggle("active", p.id === `mode-${mode}`));
+      });
+    });
+
+    function populateSelects() {
+      const caipBebidas = state.products.filter(p => p.cat === "Caipirinha (bebidas)");
+      document.getElementById("caipBebida").innerHTML = caipBebidas.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+
+      const comboBebidas = state.products.filter(p => p.cat === "Gin" || p.cat === "Whisky");
+      document.getElementById("comboBebida").innerHTML = comboBebidas.map(p => `<option value="${p.id}">${p.name} (${p.cat})</option>`).join("");
+
+      const doseBebidas = state.products.filter(p => p.type === "bottle");
+      document.getElementById("doseBebida").innerHTML = doseBebidas.map(p => `<option value="${p.id}">${p.name} (${p.cat})</option>`).join("");
+
+      const allOpts = state.products.map(p => `<option value="${p.id}">${p.name} [${p.cat}]</option>`).join("");
+      document.getElementById("saidaProduto").innerHTML = allOpts;
+      document.getElementById("entradaProduto").innerHTML = allOpts;
+      updateUnitOptions("saida");
+      updateUnitOptions("entrada");
+      updateCaipRecipePreview();
+    }
+
+    function updateUnitOptions(prefix) {
+      const prodId = document.getElementById(`${prefix}Produto`).value;
+      const p = state.products.find(x => x.id === prodId);
+      const sel = document.getElementById(`${prefix}Unidade`);
+      if (!p) return;
+      if (p.type === "fardo") {
+        sel.innerHTML = `<option value="fardo">Fardos (${p.packSize} latas)</option><option value="base">Latas (un)</option>`;
+      } else if (p.type === "bottle") {
+        sel.innerHTML = `<option value="bottle">Garrafas (${p.bottleMl} ml)</option><option value="base">Mililitros (ml)</option>`;
+      } else {
+        sel.innerHTML = `<option value="base">${p.unit}</option>`;
+      }
+    }
+
+    document.getElementById("saidaProduto").addEventListener("change", () => updateUnitOptions("saida"));
+    document.getElementById("entradaProduto").addEventListener("change", () => updateUnitOptions("entrada"));
+
+    function updateCaipRecipePreview() {
+      const tipo = document.getElementById("caipTipo").value;
+      const fruta = document.getElementById("caipFruta").value;
+      const medida = Number(document.getElementById("caipMedida").value);
+      const sorvete = document.getElementById("caipSorvete").value;
+      const addLeiteCond = document.getElementById("caipAddLeiteCond").checked;
+      const addLimao = document.getElementById("caipAddLimao").checked;
+
+      const isBasica = tipo === "basica";
+      document.getElementById("caipFrutaWrap").style.display = isBasica ? "block" : "none";
+      document.getElementById("caipSorveteWrap").style.display = isBasica ? "none" : "block";
+      document.getElementById("caipBasicaExtras").style.display = isBasica ? "block" : "none";
+
+      const info = document.getElementById("caipRecipeInfo");
+      if (!isBasica) {
+        info.innerHTML = `<strong>Receita Gourmet:</strong> ${medida} ml da bebida + 100 ml de Leite + 100 ml de Leite condensado + 3 bolas de ${sorvete} + 1 colher de Açúcar.`;
+        return;
+      }
+
+      const acucarColheres = fruta === "Limão" ? 8 : 4;
+      let baseDesc = `${medida} ml da bebida + ${acucarColheres} colheres de Açúcar`;
+
+      if (fruta === "Limão") baseDesc += " + Limão (espremido na hora)";
+      else if (fruta === "Maracujá") baseDesc += " + 200 ml de Maracujá (base pronta)";
+      else if (fruta === "Melancia" || fruta === "Morango") baseDesc += ` + ${fruta} (metade da coqueteleira grande no olho, sem desconto automático da fruta)`;
+      else if (fruta === "Kiwi") baseDesc += " + 2 un de Kiwi";
+      else if (fruta === "Laranja") baseDesc += " + 200 ml de Laranja (suco espremido)";
+
+      const extras = [];
+      if (addLeiteCond) extras.push("+50 ml Leite condensado");
+      if (addLimao) extras.push("+1 Limão");
+
+      info.innerHTML = `<strong>Receita Básica (${fruta}):</strong> ${baseDesc}${extras.length ? ` · <strong>Adicionais:</strong> ${extras.join(", ")}` : ""}.`;
+    }
+
+    ["caipTipo", "caipFruta", "caipMedida", "caipSorvete", "caipAddLeiteCond", "caipAddLimao"].forEach(id => {
+      document.getElementById(id).addEventListener("change", updateCaipRecipePreview);
+    });
+
+    function findByName(name) {
+      return state.products.find(p => p.name.toLowerCase() === name.toLowerCase());
+    }
+
+    function pushHistory(entry) {
+      state.history.unshift({
+        id: "hist_" + Date.now(),
+        time: formatDateTime(),
+        user: JSON.parse(sessionStorage.getItem(AUTH_KEY) || '{"user":"Equipe"}').user,
+        ...entry
+      });
+    }
+
+    document.getElementById("btnRegCaip").addEventListener("click", () => {
+      const bebida = state.products.find(p => p.id === document.getElementById("caipBebida").value);
+      const tipo = document.getElementById("caipTipo").value;
+      const fruta = document.getElementById("caipFruta").value;
+      const sorvete = document.getElementById("caipSorvete").value;
+      const medida = Number(document.getElementById("caipMedida").value);
+      const qtd = Math.max(1, Number(document.getElementById("caipQtd").value));
+      const origem = document.getElementById("caipOrigem").value;
+      const obs = document.getElementById("caipObs").value.trim();
+      const addLeiteCond = tipo === "basica" && document.getElementById("caipAddLeiteCond").checked;
+      const addLimao = tipo === "basica" && document.getElementById("caipAddLimao").checked;
+      if (!bebida) return;
+
+      const deltas = [{ id: bebida.id, delta: -(medida * qtd) }];
+      const acucar = findByName("Açúcar");
+      let gastou = [];
+
+      if (tipo === "gourmet") {
+        const leite = findByName("Leite");
+        const cond = findByName("Leite condensado");
+        const sorv = findByName(sorvete);
+        if (leite) deltas.push({ id: leite.id, delta: -(100 * qtd) });
+        if (cond) deltas.push({ id: cond.id, delta: -(100 * qtd) });
+        if (sorv) deltas.push({ id: sorv.id, delta: -(3 * qtd) });
+        if (acucar) deltas.push({ id: acucar.id, delta: -(1 * qtd) });
+        gastou = ["Leite", "Leite condensado", sorvete, "Açúcar"];
+      } else {
+        const acucarColheres = fruta === "Limão" ? 8 : 4;
+        if (acucar) deltas.push({ id: acucar.id, delta: -(acucarColheres * qtd) });
+        gastou.push(`${acucarColheres * qtd} col. Açúcar`);
+
+        if (fruta === "Maracujá") {
+          const p = findByName("Maracujá (base pronta)");
+          if (p) deltas.push({ id: p.id, delta: -(200 * qtd) });
+          gastou.push(`${200 * qtd} ml Maracujá`);
+        } else if (fruta === "Kiwi") {
+          const p = findByName("Kiwi");
+          if (p) deltas.push({ id: p.id, delta: -(2 * qtd) });
+          gastou.push(`${2 * qtd} Kiwi`);
+        } else if (fruta === "Laranja") {
+          const p = findByName("Laranja (suco espremido)");
+          if (p) deltas.push({ id: p.id, delta: -(200 * qtd) });
+          gastou.push(`${200 * qtd} ml Laranja`);
+        } else if (fruta === "Melancia" || fruta === "Morango") {
+          gastou.push(`${fruta} (coqueteleira grande, sem desconto automático)`);
+        } else if (fruta === "Limão") {
+          gastou.push("Limão (espremido na hora)");
+        }
+
+        if (addLeiteCond) {
+          const cond = findByName("Leite condensado");
+          if (cond) deltas.push({ id: cond.id, delta: -(50 * qtd) });
+          gastou.push(`+${50 * qtd} ml Leite condensado`);
+        }
+        if (addLimao) {
+          const limaoUn = findByName("Limão");
+          if (limaoUn) deltas.push({ id: limaoUn.id, delta: -(1 * qtd) });
+          gastou.push(`+${1 * qtd} Limão`);
+        }
+      }
+
+      deltas.forEach(d => {
+        const item = state.products.find(p => p.id === d.id);
+        if (item) item.qty = Math.max(0, item.qty + d.delta);
+      });
+
+      const medLabel = medida === 200 ? "na medida" : "de boa";
+      const extrasLabel = [];
+      if (addLeiteCond) extrasLabel.push("+50ml leite cond.");
+      if (addLimao) extrasLabel.push("+1 limão");
+      const extrasSuffix = extrasLabel.length ? ` [${extrasLabel.join(", ")}]` : "";
+
+      const titulo = tipo === "gourmet"
+        ? `${qtd}x Caipirinha Gourmet (${medLabel}) · ${bebida.name}`
+        : `${qtd}x Caipirinha de ${fruta.toLowerCase()} (${medLabel}) · ${bebida.name}${extrasSuffix}`;
+
+      pushHistory({
+        category: "Caipirinhas",
+        saleType: "Caipirinhas",
+        badgeClass: "b-caipirinha",
+        title: titulo,
+        detail: `Gastou: ${gastou.join(", ")} · Saldo ${bebida.name}: ${formatStockDisplay(bebida).main}${obs ? ` · Obs: ${obs}` : ""}`,
+        origin: origem,
+        deltas
+      });
+
+      document.getElementById("caipObs").value = "";
+      document.getElementById("caipAddLeiteCond").checked = false;
+      document.getElementById("caipAddLimao").checked = false;
+      updateCaipRecipePreview();
+      saveState();
+      renderAll();
+      showToast("Caipirinha registrada e insumos descontados!");
+    });
+
+    document.getElementById("btnRegCombo").addEventListener("click", () => {
+      const bebida = state.products.find(p => p.id === document.getElementById("comboBebida").value);
+      const qtd = Math.max(1, Number(document.getElementById("comboQtd").value));
+      const origem = document.getElementById("comboOrigem").value;
+      const withRB = document.getElementById("comboRedBull").checked;
+      const obs = document.getElementById("comboObs").value.trim();
+      if (!bebida) return;
+
+      const vibe = findByName("Energético Vibe 2L");
+      const rb = findByName("Red Bull lata");
+      const deltas = [{ id: bebida.id, delta: -(bebida.bottleMl * qtd) }];
+      if (vibe) deltas.push({ id: vibe.id, delta: -(1 * qtd) });
+      if (withRB && rb) deltas.push({ id: rb.id, delta: -(4 * qtd) });
+
+      deltas.forEach(d => {
+        const item = state.products.find(p => p.id === d.id);
+        if (item) item.qty = Math.max(0, item.qty + d.delta);
+      });
+
+      pushHistory({
+        category: "Combos",
+        saleType: "Combos",
+        badgeClass: "b-combo",
+        title: `${qtd}x Combo ${bebida.name}${withRB ? " + 4 Red Bull" : ""}`,
+        detail: `Descontou ${qtd} garrafa(s) + ${qtd} Vibe 2L${withRB ? ` + ${4*qtd} Red Bull` : ""} · Saldo: ${formatStockDisplay(bebida).main}${obs ? ` · Obs: ${obs}` : ""}`,
+        origin: origem,
+        deltas
+      });
+
+      document.getElementById("comboObs").value = "";
+      saveState();
+      renderAll();
+      showToast("Combo registrado com sucesso!");
+    });
+
+    document.getElementById("btnRegDose").addEventListener("click", () => {
+      const bebida = state.products.find(p => p.id === document.getElementById("doseBebida").value);
+      const ml = Number(document.getElementById("doseMl").value);
+      const qtd = Math.max(1, Number(document.getElementById("doseQtd").value));
+      const origem = document.getElementById("doseOrigem").value;
+      const obs = document.getElementById("doseObs").value.trim();
+      if (!bebida) return;
+
+      const totalMl = ml * qtd;
+      bebida.qty = Math.max(0, bebida.qty - totalMl);
+      const disp = formatStockDisplay(bebida);
+
+      pushHistory({
+        category: "Saídas",
+        saleType: "Doses",
+        badgeClass: "b-saida",
+        title: `${qtd}x Dose ${bebida.name} (${ml} ml)`,
+        detail: `Total: -${totalMl} ml · Saldo: ${disp.main} (${disp.sub})${obs ? ` · Obs: ${obs}` : ""}`,
+        origin: origem,
+        deltas: [{ id: bebida.id, delta: -totalMl }]
+      });
+
+      document.getElementById("doseObs").value = "";
+      saveState();
+      renderAll();
+      showToast("Dose registrada!");
+    });
+
+    function handleSimpleMove(isEntry) {
+      const prefix = isEntry ? "entrada" : "saida";
+      const prod = state.products.find(p => p.id === document.getElementById(`${prefix}Produto`).value);
+      const unitMode = document.getElementById(`${prefix}Unidade`).value;
+      const rawQtd = Math.max(1, Number(document.getElementById(`${prefix}Qtd`).value));
+      const origem = document.getElementById(`${prefix}Origem`).value;
+      const obs = document.getElementById(`${prefix}Obs`).value.trim();
+      if (!prod) return;
+
+      let baseDelta = rawQtd;
+      let unitLabel = prod.unit;
+      if (unitMode === "fardo") {
+        baseDelta = rawQtd * prod.packSize;
+        unitLabel = `fardo${rawQtd > 1 ? "s" : ""}`;
+      } else if (unitMode === "bottle") {
+        baseDelta = rawQtd * prod.bottleMl;
+        unitLabel = `garrafa${rawQtd > 1 ? "s" : ""}`;
+      }
+
+      const delta = isEntry ? baseDelta : -baseDelta;
+      prod.qty = Math.max(0, prod.qty + delta);
+      const disp = formatStockDisplay(prod);
+
+      pushHistory({
+        category: isEntry ? "Entradas" : "Saídas",
+        saleType: isEntry ? "Entrada" : prod.cat,
+        badgeClass: isEntry ? "b-entrada" : "b-saida",
+        title: `${prod.name} · ${isEntry ? "+" : "-"}${rawQtd} ${unitLabel}`,
+        detail: `Saldo atual: ${disp.main} (${disp.sub})${obs ? ` · Obs: ${obs}` : ""}`,
+        origin: origem,
+        deltas: [{ id: prod.id, delta }]
+      });
+
+      document.getElementById(`${prefix}Obs`).value = "";
+      saveState();
+      renderAll();
+      showToast(isEntry ? "Entrada lançada no estoque!" : "Saída registrada!");
+    }
+
+    document.getElementById("btnRegSaida").addEventListener("click", () => handleSimpleMove(false));
+    document.getElementById("btnRegEntrada").addEventListener("click", () => handleSimpleMove(true));
+
+    document.getElementById("btnRepeatLast").addEventListener("click", () => {
+      if (state.history.length === 0) return showToast("Nenhum lançamento anterior para repetir.");
+      const last = state.history[0];
+      (last.deltas || []).forEach(d => {
+        const p = state.products.find(x => x.id === d.id);
+        if (p) p.qty = Math.max(0, p.qty + d.delta);
+      });
+      pushHistory({
+        category: last.category,
+        saleType: last.saleType || last.category,
+        badgeClass: last.badgeClass,
+        title: `${last.title} (Repetido)`,
+        detail: last.detail,
+        origin: last.origin,
+        deltas: last.deltas
+      });
+      saveState();
+      renderAll();
+      showToast("Último lançamento repetido!");
+    });
+
+    function renderShiftSummary() {
+      const el = document.getElementById("shiftSummaryCard");
+      const sales = state.history.filter(h => h.category !== "Entradas");
+      const byOrigin = { "iFood": 0, "99": 0, "Instadelivery": 0, "Balcão": 0 };
+      sales.forEach(s => { if (byOrigin[s.origin] !== undefined) byOrigin[s.origin]++; });
+
+      el.innerHTML = `
+        <div class="cat-header" style="margin-bottom:10px;padding-bottom:8px;">
+          <h3>📊 Resumo de Saídas por Canal</h3>
+          <span class="cat-count">${sales.length} registros</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;">
+          <div style="background:var(--surface-2);padding:10px;border-radius:10px;border:1px solid var(--border);">
+            <div style="font-size:0.75rem;color:var(--muted);">iFood</div>
+            <div style="font-size:1.15rem;font-weight:800;color:var(--gold);">${byOrigin["iFood"]}</div>
+          </div>
+          <div style="background:var(--surface-2);padding:10px;border-radius:10px;border:1px solid var(--border);">
+            <div style="font-size:0.75rem;color:var(--muted);">99</div>
+            <div style="font-size:1.15rem;font-weight:800;color:var(--gold);">${byOrigin["99"]}</div>
+          </div>
+          <div style="background:var(--surface-2);padding:10px;border-radius:10px;border:1px solid var(--border);">
+            <div style="font-size:0.75rem;color:var(--muted);">Instadelivery</div>
+            <div style="font-size:1.15rem;font-weight:800;color:var(--gold);">${byOrigin["Instadelivery"]}</div>
+          </div>
+          <div style="background:var(--surface-2);padding:10px;border-radius:10px;border:1px solid var(--border);">
+            <div style="font-size:0.75rem;color:var(--muted);">Balcão</div>
+            <div style="font-size:1.15rem;font-weight:800;color:var(--gold);">${byOrigin["Balcão"]}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSalesPercentageChart() {
+      const card = document.getElementById("salesChartCard");
+      const sales = state.history.filter(h => h.category !== "Entradas");
+
+      if (sales.length === 0) {
+        card.innerHTML = `
+          <div class="cat-header" style="margin-bottom:8px;padding-bottom:8px;">
+            <h3>📈 Participação por Tipo de Saída (%)</h3>
+            <span class="cat-count">0%</span>
+          </div>
+          <div style="font-size:0.83rem;color:var(--muted);">Registre saídas, caipirinhas, combos ou doses para ver o gráfico em porcentagem.</div>
+        `;
+        return;
+      }
+
+      const counts = {};
+      sales.forEach(s => {
+        const label = s.saleType || s.category || "Outros";
+        counts[label] = (counts[label] || 0) + 1;
+      });
+
+      const total = sales.length;
+      const entries = Object.entries(counts)
+        .map(([label, count]) => ({ label, count, pct: (count / total) * 100 }))
+        .sort((a, b) => b.count - a.count);
+
+      const palette = ["#eab308", "#a855f7", "#10b981", "#3b82f6", "#ef4444", "#f97316", "#06b6d4", "#ec4899"];
+      const radius = 56;
+      const circumference = 2 * Math.PI * radius;
+      let accumulatedOffset = 0;
+
+      const slicesSvg = entries.map((item, idx) => {
+        const color = palette[idx % palette.length];
+        const dash = (item.pct / 100) * circumference;
+        const slice = `<circle cx="75" cy="75" r="${radius}" fill="transparent" stroke="${color}" stroke-width="22" stroke-dasharray="${dash} ${circumference - dash}" stroke-dashoffset="-${accumulatedOffset}" transform="rotate(-90 75 75)" />`;
+        accumulatedOffset += dash;
+        return slice;
+      }).join("");
+
+      const topItem = entries[0];
+      const barsHtml = entries.map((item, idx) => {
+        const color = palette[idx % palette.length];
+        const pctFormatted = item.pct.toFixed(1).replace(".", ",");
+        return `
+          <div style="margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.84rem;margin-bottom:4px;">
+              <span style="display:flex;align-items:center;gap:8px;font-weight:600;">
+                <span style="width:10px;height:10px;border-radius:50%;background:${color};display:inline-block;"></span>
+                ${item.label}
+              </span>
+              <span style="font-weight:800;color:${color};">${pctFormatted}% <span style="color:var(--muted);font-weight:500;font-size:0.76rem;">(${item.count}x)</span></span>
+            </div>
+            <div style="width:100%;height:8px;background:var(--bg);border-radius:999px;overflow:hidden;border:1px solid var(--border);">
+              <div style="width:${item.pct}%;height:100%;background:${color};border-radius:999px;"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      card.innerHTML = `
+        <div class="cat-header" style="margin-bottom:14px;padding-bottom:8px;">
+          <h3>📈 Tipos que Mais Saem (%)</h3>
+          <span class="cat-count">Líder: ${topItem.label} (${topItem.pct.toFixed(1).replace(".", ",")}%)</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;align-items:center;">
+          <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;">
+            <svg width="150" height="150" viewBox="0 0 150 150">
+              <circle cx="75" cy="75" r="${radius}" fill="transparent" stroke="var(--bg)" stroke-width="22" />
+              ${slicesSvg}
+              <text x="75" y="72" text-anchor="middle" fill="var(--text)" font-size="18" font-weight="800">${topItem.pct.toFixed(0)}%</text>
+              <text x="75" y="90" text-anchor="middle" fill="var(--muted)" font-size="10" font-weight="600">${topItem.label.slice(0, 14)}</text>
+            </svg>
+          </div>
+          <div>${barsHtml}</div>
+        </div>
+      `;
+    }
+
+    function renderHistory() {
+      renderShiftSummary();
+      renderSalesPercentageChart();
+      const chipsEl = document.getElementById("histChips");
+      const listEl = document.getElementById("histList");
+      const availableTypes = ["Todos", ...new Set(state.history.map(h => h.category))];
+
+      if (state.history.length === 0) {
+        chipsEl.innerHTML = "";
+        listEl.innerHTML = `<div class="cat-section" style="text-align:center;color:var(--muted);">Nenhum movimento registrado ainda.</div>`;
+        return;
+      }
+
+      if (!availableTypes.includes(state.selectedHistFilter)) state.selectedHistFilter = "Todos";
+      chipsEl.innerHTML = availableTypes.map(t => `
+        <button class="chip ${state.selectedHistFilter === t ? "active" : ""}" data-hcat="${t}">${t}</button>
+      `).join("");
+
+      chipsEl.querySelectorAll(".chip").forEach(c => {
+        c.addEventListener("click", () => {
+          state.selectedHistFilter = c.dataset.hcat;
+          renderHistory();
+        });
+      });
+
+      const filtered = state.selectedHistFilter === "Todos"
+        ? state.history
+        : state.history.filter(h => h.category === state.selectedHistFilter);
+
+      listEl.innerHTML = filtered.map(h => `
+        <div class="hist-item">
+          <div>
+            <span class="badge ${h.badgeClass}">${h.category}</span>
+            <span style="font-size:0.78rem;color:var(--muted);">${h.origin}</span>
+            <div class="hist-title">${h.title}</div>
+            <div class="hist-sub">${h.detail}</div>
+          </div>
+          <div class="hist-meta">
+            <div>${h.time}</div>
+            <div>por ${h.user}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("btnUndoLast").addEventListener("click", () => {
+      if (state.history.length === 0) return showToast("Nada para desfazer.");
+      const last = state.history.shift();
+      (last.deltas || []).forEach(d => {
+        const p = state.products.find(x => x.id === d.id);
+        if (p) p.qty = Math.max(0, p.qty - d.delta);
+      });
+      saveState();
+      renderAll();
+      showToast("Último lançamento desfeito!");
+    });
+
+    document.getElementById("btnOpenShopping").addEventListener("click", () => {
+      const lowOrZero = state.products.filter(p => p.qty <= 0 || isLowStock(p));
+      const lines = [`*LISTA DE REPOSIÇÃO - 2D ADEGA (${formatDateTime()})*`, ""];
+      if (lowOrZero.length === 0) {
+        lines.push("Tudo em dia! Nenhum produto zerado ou abaixo do mínimo.");
+      } else {
+        CATEGORIES.forEach(cat => {
+          const items = lowOrZero.filter(p => p.cat === cat);
+          if (items.length > 0) {
+            lines.push(`*${cat}:*`);
+            items.forEach(p => {
+              const disp = formatStockDisplay(p);
+              lines.push(`- ${p.name} (Atual: ${disp.main})`);
+            });
+            lines.push("");
+          }
+        });
+      }
+      document.getElementById("shoppingListText").textContent = lines.join("\n");
+      document.getElementById("shoppingModal").classList.add("open");
+    });
+
+    document.getElementById("btnCloseShopping").addEventListener("click", () => {
+      document.getElementById("shoppingModal").classList.remove("open");
+    });
+
+    document.getElementById("btnCopyShopping").addEventListener("click", () => {
+      const txt = document.getElementById("shoppingListText").textContent;
+      navigator.clipboard.writeText(txt).then(() => showToast("Lista copiada para colar no WhatsApp!"));
+    });
+
+    const modal = document.getElementById("backupModal");
+    document.getElementById("btnOpenBackup").addEventListener("click", () => modal.classList.add("open"));
+    document.getElementById("btnCloseModal").addEventListener("click", () => modal.classList.remove("open"));
+
+    document.getElementById("btnExportJson").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `estoque-2d-adega-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importJsonInput").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (Array.isArray(parsed.products)) {
+            state = parsed;
+            saveState();
+            renderAll();
+            modal.classList.remove("open");
+            showToast("Backup restaurado com sucesso!");
+          }
+        } catch {
+          showToast("Arquivo JSON inválido.");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    function renderAll() {
+      updateShiftButtonLabel();
+      renderStatusChips();
+      renderCategoryChips();
+      renderStock();
+      populateSelects();
+      renderHistory();
+    }
+
+    loadState();
+    checkAuth();
+    renderAll();
+  </script>
+</body>
+</html>
